@@ -355,6 +355,10 @@ describe("ensemble", () => {
     expect(e.shownSample).toBe(2);
     expect(buildHeadline(e)).toBe("40% (29 to 55%) of the audience would leave or switch. 86% (83 to 89%) react negatively.");
   });
+  it("breaks a leave-share tie with the median negative share", () => {
+    const e = buildEnsemble([st(0, 1), st(0, 0.883), st(0, 0.775)]);
+    expect(e.shownSample).toBe(1);
+  });
   it("downgrades confidence when samples disagree, and says so", () => {
     const wide = buildEnsemble([st(0.29, 0.89), st(0.55, 0.83), st(0.4, 0.86)]);
     const tight = buildEnsemble([st(0.4, 0.86), st(0.42, 0.85), st(0.38, 0.87)]);

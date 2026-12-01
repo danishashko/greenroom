@@ -154,7 +154,7 @@ function range(values: number[], digits = 3): Ensemble["leaveShare"] {
   return { median: round(median, digits), min: round(v[0] ?? 0, digits), max: round(v[v.length - 1] ?? 0, digits) };
 }
 
-/** Median and range across samples, plus which sample to show: the one closest to the median leave share. */
+/** Median and range across samples, plus which sample to show: the one closest to the median leave share, ties broken by the median negative share. */
 export function buildEnsemble(perSample: Stats[]): Ensemble {
   const rows = perSample.map((s) => ({
     negativeShare: s.negativeShare,
@@ -167,14 +167,18 @@ export function buildEnsemble(perSample: Stats[]): Ensemble {
   }));
   const nums = (k: "customersAtRisk" | "mrrAtRisk" | "netMrrChange") => (rows.length && rows.every((r) => r[k] !== null) ? range(rows.map((r) => r[k] as number), 0) : null);
   const leave = range(rows.map((r) => r.leaveShare));
+  const negative = range(rows.map((r) => r.negativeShare));
+  const off = (r: (typeof rows)[number]) => [Math.abs(r.leaveShare - leave.median), Math.abs(r.negativeShare - negative.median)] as const;
   let shown = 0;
   rows.forEach((r, i) => {
-    if (Math.abs(r.leaveShare - leave.median) < Math.abs((rows[shown] as typeof r).leaveShare - leave.median)) shown = i;
+    const [l, n] = off(r);
+    const [bl, bn] = off(rows[shown] as (typeof rows)[number]);
+    if (l < bl || (l === bl && n < bn)) shown = i;
   });
   return {
     samples: rows.length,
     shownSample: shown,
-    negativeShare: range(rows.map((r) => r.negativeShare)),
+    negativeShare: negative,
     positiveShare: range(rows.map((r) => r.positiveShare)),
     leaveShare: leave,
     meanStance: range(rows.map((r) => r.meanStance)),
